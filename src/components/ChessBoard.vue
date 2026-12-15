@@ -7,6 +7,7 @@ const props = defineProps({
   game: { type: Object, required: true },
   flipped: { type: Boolean, default: false },
   mapMode: { type: String, default: 'both' }, // 'both' | 'w' | 'b' | 'off'
+  mapStrength: { type: Number, default: 1 }, // множитель насыщенности карты
 })
 
 const FILES = 'abcdefgh'
@@ -160,6 +161,7 @@ function cancelPromotion() {
     ref="boardEl"
     class="board"
     :class="{ map: mapOn }"
+    :style="{ '--map-strength': mapStrength }"
     @pointerleave="hovered = null"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -193,8 +195,10 @@ function cancelPromotion() {
       <span
         v-if="sq.heat"
         class="heat"
-        :class="sq.heat.tone"
-        :style="{ opacity: sq.heat.alpha }"
+        :style="{
+          '--black-share': `${Math.round(sq.heat.blackShare * 100)}%`,
+          '--alpha': sq.heat.alpha,
+        }"
       />
       <span v-if="sq.rankLabel" class="coord rank">{{ sq.rankLabel }}</span>
       <span v-if="sq.fileLabel" class="coord file">{{ sq.fileLabel }}</span>
@@ -206,10 +210,10 @@ function cancelPromotion() {
       />
       <!-- число белых всегда со стороны белых, чёрных — со стороны чёрных -->
       <template v-if="sq.heat">
-        <span v-if="sq.heat.w" class="count white" :class="flipped ? 'top' : 'bottom'">
+        <span v-if="sq.heat.w" class="count white" :class="[flipped ? 'top' : 'bottom', { equal: sq.heat.equal }]">
           {{ sq.heat.w }}
         </span>
-        <span v-if="sq.heat.b" class="count black" :class="flipped ? 'bottom' : 'top'">
+        <span v-if="sq.heat.b" class="count black" :class="[flipped ? 'bottom' : 'top', { equal: sq.heat.equal }]">
           {{ sq.heat.b }}
         </span>
       </template>
@@ -304,18 +308,21 @@ function cancelPromotion() {
 .ghost { opacity: 0.3; }
 
 /* --- карта боя --- */
-/* серая доска, чтобы цвета карты не смешивались с коричневым деревом */
-.map .square { background: #e6e6e6; }
-.map .square.dark { background: #b9b9b9; }
+.board {
+  /* цвета сторон: меняйте здесь (и образцы в легенде, style.css) */
+  --heat-white: #2563d9;
+  --heat-black: #dc3b2a;
+}
 
+/* мягкое пятно поверх клетки: по углам остаётся виден цвет самой доски */
 .heat {
+  --color: color-mix(in srgb, var(--heat-black) var(--black-share), var(--heat-white));
   position: absolute;
   inset: 0;
+  background: radial-gradient(circle, var(--color) 45%, transparent 90%);
+  opacity: calc(var(--alpha) * var(--map-strength));
   pointer-events: none;
 }
-.heat.white { background: #1565e0; }
-.heat.black { background: #e0321c; }
-.heat.equal { background: #ffc400; }
 .square .piece { position: relative; z-index: 2; }
 
 /* при включённой карте ход, выбор, шах и нападающие показываются рамками */
@@ -349,6 +356,7 @@ function cancelPromotion() {
 .count.bottom { bottom: 2px; }
 .count.white { background: #fff; color: #111; box-shadow: 0 0 0 1px #555; }
 .count.black { background: #111; color: #fff; box-shadow: 0 0 0 1px #ddd; }
+.count.equal { box-shadow: 0 0 0 2px #ffc400; } /* боёв поровну */
 
 .dragged {
   position: absolute;

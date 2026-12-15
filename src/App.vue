@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import ChessBoard from './components/ChessBoard.vue'
 import CreateGame from './components/CreateGame.vue'
 import OnlinePanel from './components/OnlinePanel.vue'
@@ -18,6 +18,23 @@ const flipped = ref(false)
 const boardFlipped = computed(() => flipped.value !== (online?.info.value?.color === 'b'))
 const mapAllowed = computed(() => !online || online.info.value?.map_allowed === true)
 const mapMode = ref('both')
+
+const STRENGTH_KEY = 'vue-chess:map-strength'
+function savedStrength() {
+  try {
+    return Number(localStorage.getItem(STRENGTH_KEY)) || 100
+  } catch {
+    return 100
+  }
+}
+const mapStrength = ref(savedStrength()) // в процентах
+watch(mapStrength, (value) => {
+  try {
+    localStorage.setItem(STRENGTH_KEY, value)
+  } catch {
+    // без хранилища настройка живёт до перезагрузки
+  }
+})
 const MAP_MODES = [
   { value: 'both', name: 'Обе стороны' },
   { value: 'w', name: 'Белые' },
@@ -37,7 +54,12 @@ const moveRows = computed(() => {
 
 <template>
   <main class="layout">
-    <ChessBoard :game="game" :flipped="boardFlipped" :map-mode="mapAllowed ? mapMode : 'off'" />
+    <ChessBoard
+      :game="game"
+      :flipped="boardFlipped"
+      :map-mode="mapAllowed ? mapMode : 'off'"
+      :map-strength="mapStrength / 100"
+    />
 
     <aside class="panel">
       <h1>Шахматы</h1>
@@ -73,11 +95,17 @@ const moveRows = computed(() => {
           </button>
         </div>
 
+        <label v-if="mapMode !== 'off'" class="strength">
+          Насыщенность
+          <input v-model.number="mapStrength" type="range" min="30" max="130" step="5" />
+        </label>
+
         <ul v-if="mapMode !== 'off'" class="legend">
           <template v-if="mapMode === 'both'">
-            <li><i class="swatch white" />белые бьют поле чаще</li>
-            <li><i class="swatch black" />чёрные бьют поле чаще</li>
-            <li><i class="swatch equal" />поровну</li>
+            <li><i class="swatch white" />бьют только белые</li>
+            <li><i class="swatch black" />бьют только чёрные</li>
+            <li><i class="swatch mixed" />бьют обе стороны: оттенок по перевесу</li>
+            <li><i class="swatch equal" />жёлтая обводка цифр: поровну</li>
           </template>
           <li v-else><i class="swatch" :class="mapMode === 'w' ? 'white' : 'black'" />поле под боем</li>
           <li>Чем плотнее цвет, тем больше боёв.</li>
