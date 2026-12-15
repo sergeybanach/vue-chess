@@ -308,15 +308,9 @@ function cancelPromotion() {
 .ghost { opacity: 0.3; }
 
 /* --- карта боя --- */
-.board {
-  /* цвета сторон: меняйте здесь (и образцы в легенде, style.css) */
-  --heat-white: #2563d9;
-  --heat-black: #dc3b2a;
-}
-
 /* мягкое пятно поверх клетки: по углам остаётся виден цвет самой доски */
 .heat {
-  --color: color-mix(in srgb, var(--heat-black) var(--black-share), var(--heat-white));
+  --color: color-mix(in srgb, var(--side-b) var(--black-share), var(--side-w));
   position: absolute;
   inset: 0;
   background: radial-gradient(circle, var(--color) 45%, transparent 90%);
@@ -336,8 +330,8 @@ function cancelPromotion() {
 .map .square.last::before { box-shadow: inset 0 0 0 0.6cqw #7a8c00; }
 .map .square.selected::before { box-shadow: inset 0 0 0 1cqw #1e8c2f; }
 .map .square.check::before { box-shadow: inset 0 0 0 1cqw #ff00a0; }
-.map .square.hit-w::before { box-shadow: inset 0 0 0 0.5cqw #fff, inset 0 0 0 1.4cqw #0a3d91; }
-.map .square.hit-b::before { box-shadow: inset 0 0 0 0.5cqw #fff, inset 0 0 0 1.4cqw #8c1304; }
+.map .square.hit-w::before { box-shadow: inset 0 0 0 0.5cqw #fff, inset 0 0 0 1.4cqw color-mix(in srgb, var(--side-w) 65%, #000); }
+.map .square.hit-b::before { box-shadow: inset 0 0 0 0.5cqw #fff, inset 0 0 0 1.4cqw color-mix(in srgb, var(--side-b) 65%, #000); }
 .square.target::after { z-index: 3; }
 
 .count {
@@ -354,8 +348,8 @@ function cancelPromotion() {
 }
 .count.top { top: 2px; }
 .count.bottom { bottom: 2px; }
-.count.white { background: #fff; color: #111; box-shadow: 0 0 0 1px #555; }
-.count.black { background: #111; color: #fff; box-shadow: 0 0 0 1px #ddd; }
+.count.white { background: var(--side-w); color: var(--side-w-detail); box-shadow: 0 0 0 1px #fff; }
+.count.black { background: var(--side-b); color: var(--side-b-detail); box-shadow: 0 0 0 1px #fff; }
 .count.equal { box-shadow: 0 0 0 2px #ffc400; } /* боёв поровну */
 
 .dragged {

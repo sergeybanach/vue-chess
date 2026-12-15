@@ -77,12 +77,31 @@ body {
   border-radius: 3px;
   vertical-align: -1px;
 }
-.swatch.white { background: #2563d9; }
-.swatch.black { background: #dc3b2a; }
-.swatch.mixed { background: #804f82; }
+.swatch.white { background: var(--side-w); }
+.swatch.black { background: var(--side-b); }
+.swatch.mixed { background: color-mix(in srgb, var(--side-w), var(--side-b)); }
 .swatch.equal { border: 2px solid #ffc400; }
 .strength { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
 .strength input { flex: 1; accent-color: #3b7d4a; }
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.colors legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+.colors label { display: flex; align-items: center; gap: 6px; }
+.colors input {
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 
 .moves {
   margin: 0;

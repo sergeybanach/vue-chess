@@ -5,6 +5,7 @@ import CreateGame from './components/CreateGame.vue'
 import OnlinePanel from './components/OnlinePanel.vue'
 import { useChessGame } from './composables/useChessGame'
 import { useOnlineGame } from './composables/useOnlineGame'
+import { useSideColors } from './composables/useSideColors'
 import { supabase } from './lib/supabase'
 
 // ?game=<id> — партия по сети, без него — игра за одним компьютером
@@ -12,6 +13,8 @@ const gameId = new URLSearchParams(location.search).get('game')
 const online = gameId && supabase ? useOnlineGame(gameId) : null
 const game = online ? online.game : useChessGame({ storageKey: 'vue-chess:pgn' })
 const { state, status, undo, reset } = game
+
+const { colors, cssVars, reset: resetColors } = useSideColors()
 
 const flipped = ref(false)
 // за чёрных доска повёрнута к игроку чёрными, кнопка переворачивает обратно
@@ -53,7 +56,7 @@ const moveRows = computed(() => {
 </script>
 
 <template>
-  <main class="layout">
+  <main class="layout" :style="cssVars">
     <ChessBoard
       :game="game"
       :flipped="boardFlipped"
@@ -63,7 +66,10 @@ const moveRows = computed(() => {
 
     <aside class="panel">
       <h1>Шахматы</h1>
-      <p class="status" role="status">{{ status }}</p>
+      <p class="status" role="status">
+        <i v-if="!state.isGameOver" class="swatch" :class="state.turn === 'w' ? 'white' : 'black'" />
+        {{ status }}
+      </p>
 
       <p v-if="gameId && !supabase" class="error">
         Игра по сети не настроена в этой сборке, см. README.
@@ -109,11 +115,20 @@ const moveRows = computed(() => {
           </template>
           <li v-else><i class="swatch" :class="mapMode === 'w' ? 'white' : 'black'" />поле под боем</li>
           <li>Чем плотнее цвет, тем больше боёв.</li>
-          <li>Цифры: сколько фигур бьёт поле (белая плашка — белые, чёрная — чёрные).</li>
+          <li>Цифры: сколько фигур бьёт поле, цвет плашки — цвет стороны.</li>
           <li>Наведите на поле, чтобы увидеть, кто его бьёт.</li>
         </ul>
       </fieldset>
       <p v-else-if="online?.info.value" class="hint">Карта боя в этой партии выключена.</p>
+
+      <fieldset class="colors">
+        <legend>Цвета фигур</legend>
+        <label>Белые <input v-model="colors.w" type="color" /></label>
+        <label>Чёрные <input v-model="colors.b" type="color" /></label>
+        <div class="actions">
+          <button type="button" @click="resetColors">Сбросить</button>
+        </div>
+      </fieldset>
 
       <ol class="moves">
         <li v-for="row in moveRows" :key="row.n">
