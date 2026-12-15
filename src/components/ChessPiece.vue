@@ -36,7 +36,7 @@ defineProps({
     class="piece"
     viewBox="0 0 40 40"
     aria-hidden="true"
-    :style="{ '--piece': `var(--side-${color})`, '--piece-detail': `var(--side-${color}-detail)` }"
+    :style="{ '--piece': `var(--piece-${color})`, '--piece-detail': `var(--piece-${color}-detail)` }"
     v-html="SHAPES[type]"
   />
 </template>

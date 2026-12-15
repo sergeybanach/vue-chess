@@ -14,7 +14,7 @@ const online = gameId && supabase ? useOnlineGame(gameId) : null
 const game = online ? online.game : useChessGame({ storageKey: 'vue-chess:pgn' })
 const { state, status, undo, reset } = game
 
-const { colors, cssVars, reset: resetColors } = useSideColors()
+const { colors, cssVars, resetPieces, resetHeat } = useSideColors()
 
 const flipped = ref(false)
 // за чёрных доска повёрнута к игроку чёрными, кнопка переворачивает обратно
@@ -67,7 +67,7 @@ const moveRows = computed(() => {
     <aside class="panel">
       <h1>Шахматы</h1>
       <p class="status" role="status">
-        <i v-if="!state.isGameOver" class="swatch" :class="state.turn === 'w' ? 'white' : 'black'" />
+        <i v-if="!state.isGameOver" class="swatch turn" :class="state.turn === 'w' ? 'piece-w' : 'piece-b'" />
         {{ status }}
       </p>
 
@@ -122,11 +122,18 @@ const moveRows = computed(() => {
       <p v-else-if="online?.info.value" class="hint">Карта боя в этой партии выключена.</p>
 
       <fieldset class="colors">
-        <legend>Цвета фигур</legend>
-        <label>Белые <input v-model="colors.w" type="color" /></label>
-        <label>Чёрные <input v-model="colors.b" type="color" /></label>
-        <div class="actions">
-          <button type="button" @click="resetColors">Сбросить</button>
+        <legend>Цвета</legend>
+        <div class="color-row">
+          <span>Фигуры</span>
+          <label>белые <input v-model="colors.piece.w" type="color" /></label>
+          <label>чёрные <input v-model="colors.piece.b" type="color" /></label>
+          <button type="button" @click="resetPieces">Сбросить</button>
+        </div>
+        <div class="color-row">
+          <span>Подсветка</span>
+          <label>белых <input v-model="colors.heat.w" type="color" /></label>
+          <label>чёрных <input v-model="colors.heat.b" type="color" /></label>
+          <button type="button" @click="resetHeat">Сбросить</button>
         </div>
       </fieldset>
 

@@ -1,8 +1,13 @@
 import { computed, reactive, watch } from 'vue'
 
-// Цвета сторон: ими красятся и фигуры, и карта боя
-export const DEFAULT_COLORS = { w: '#2563d9', b: '#dc3b2a' }
-const STORAGE_KEY = 'vue-chess:colors'
+// Два независимых набора цветов:
+//   piece — сами фигуры (по умолчанию белые и чёрные),
+//   heat  — подсветка карты боя, цифры и рамки (по умолчанию синий и красный)
+export const DEFAULT_COLORS = {
+  piece: { w: '#ffffff', b: '#111111' },
+  heat: { w: '#2563d9', b: '#dc3b2a' },
+}
+const STORAGE_KEY = 'vue-chess:colors-v2'
 
 /** Чёрный или белый — что лучше читается на этом фоне. */
 function contrast(hex) {
@@ -11,11 +16,13 @@ function contrast(hex) {
 }
 
 function saved() {
-  const colors = { ...DEFAULT_COLORS }
+  const colors = structuredClone(DEFAULT_COLORS)
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    for (const side of ['w', 'b']) {
-      if (/^#[0-9a-f]{6}$/i.test(stored?.[side])) colors[side] = stored[side]
+    for (const group of ['piece', 'heat']) {
+      for (const side of ['w', 'b']) {
+        if (/^#[0-9a-f]{6}$/i.test(stored?.[group]?.[side])) colors[group][side] = stored[group][side]
+      }
     }
   } catch {
     // нет сохранённых настроек или хранилище недоступно
@@ -32,14 +39,21 @@ export function useSideColors() {
     } catch {
       // без хранилища выбор живёт до перезагрузки
     }
-  })
+  }, { deep: true })
 
   const cssVars = computed(() => ({
-    '--side-w': colors.w,
-    '--side-b': colors.b,
-    '--side-w-detail': contrast(colors.w),
-    '--side-b-detail': contrast(colors.b),
+    '--piece-w': colors.piece.w,
+    '--piece-b': colors.piece.b,
+    '--piece-w-detail': contrast(colors.piece.w),
+    '--piece-b-detail': contrast(colors.piece.b),
+    '--heat-w': colors.heat.w,
+    '--heat-b': colors.heat.b,
+    '--heat-w-detail': contrast(colors.heat.w),
+    '--heat-b-detail': contrast(colors.heat.b),
   }))
 
-  return { colors, cssVars, reset: () => Object.assign(colors, DEFAULT_COLORS) }
+  const resetPieces = () => Object.assign(colors.piece, DEFAULT_COLORS.piece)
+  const resetHeat = () => Object.assign(colors.heat, DEFAULT_COLORS.heat)
+
+  return { colors, cssVars, resetPieces, resetHeat }
 }

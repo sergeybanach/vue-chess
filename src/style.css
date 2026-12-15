@@ -77,31 +77,40 @@ body {
   border-radius: 3px;
   vertical-align: -1px;
 }
-.swatch.white { background: var(--side-w); }
-.swatch.black { background: var(--side-b); }
-.swatch.mixed { background: color-mix(in srgb, var(--side-w), var(--side-b)); }
+.swatch.white { background: var(--heat-w); }
+.swatch.black { background: var(--heat-b); }
+.swatch.mixed { background: color-mix(in srgb, var(--heat-w), var(--heat-b)); }
 .swatch.equal { border: 2px solid #ffc400; }
+.swatch.turn { box-shadow: 0 0 0 1px #888; }
+.swatch.piece-w { background: var(--piece-w); }
+.swatch.piece-b { background: var(--piece-b); }
 .strength { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.85rem; }
 .strength input { flex: 1; accent-color: #3b7d4a; }
-.colors {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
+.colors { margin: 0; padding: 0; border: 0; }
 .colors legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
-.colors label { display: flex; align-items: center; gap: 6px; }
-.colors input {
-  width: 36px;
-  height: 30px;
+.color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.color-row > span { width: 100%; color: #bbb; font-size: 0.9rem; }
+.color-row label { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.color-row input {
+  width: 34px;
+  height: 28px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
+.color-row button {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #4b4845;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.color-row button:hover { background: #625e5a; }
 
 .moves {
   margin: 0;
