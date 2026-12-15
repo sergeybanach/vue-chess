@@ -1,10 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import ChessPiece from './ChessPiece.vue'
+import { heatOf } from '../composables/controlMap'
 
 const props = defineProps({
   game: { type: Object, required: true },
   flipped: { type: Boolean, default: false },
+  mapMode: { type: String, default: 'both' }, // 'both' | 'w' | 'b' | 'off'
 })
 
 const FILES = 'abcdefgh'
@@ -21,6 +23,7 @@ const { state, promotion, pieceAt, legalMoves, tryMove } = props.game
 const boardEl = ref(null)
 const selected = ref(null)
 const drag = ref(null)
+const hovered = ref(null)
 
 // После любого хода, отмены или новой партии снимаем выделение
 watch(state, () => {
@@ -33,8 +36,22 @@ const targets = computed(() => {
   return new Set(legalMoves(selected.value).map((m) => m.to))
 })
 
+const mapOn = computed(() => props.mapMode !== 'off')
+
+// Кто бьёт поле под курсором (или в фокусе): поле фигуры -> её цвет
+const hitters = computed(() => {
+  const result = new Map()
+  if (!mapOn.value || !hovered.value || drag.value?.moved) return result
+  const control = state.value.control[hovered.value]
+  for (const color of ['w', 'b']) {
+    if (props.mapMode !== 'both' && props.mapMode !== color) continue
+    for (const from of control[color]) result.set(from, color)
+  }
+  return result
+})
+
 const squares = computed(() => {
-  const { board, history, isCheck, turn } = state.value
+  const { board, control, history, isCheck, turn } = state.value
   const last = history.at(-1)
   const order = props.flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]
 
@@ -45,6 +62,7 @@ const squares = computed(() => {
       return {
         name,
         piece,
+        heat: mapOn.value ? heatOf(control[name], props.mapMode) : null,
         dark: (row + col) % 2 === 1,
         last: last?.from === name || last?.to === name,
         check: isCheck && piece?.type === 'k' && piece.color === turn,
@@ -56,9 +74,13 @@ const squares = computed(() => {
 })
 
 function label(sq) {
-  if (!sq.piece) return sq.name
-  const color = sq.piece.color === 'w' ? 'белые' : 'чёрные'
-  return `${sq.name}: ${NAMES[sq.piece.type]}, ${color}`
+  let text = sq.name
+  if (sq.piece) {
+    const color = sq.piece.color === 'w' ? 'белые' : 'чёрные'
+    text += `: ${NAMES[sq.piece.type]}, ${color}`
+  }
+  if (sq.heat) text += `. Бьют: белые ${sq.heat.w}, чёрные ${sq.heat.b}`
+  return text
 }
 
 /** Клик или нажатие по клетке. Возвращает true, если выбрана своя фигура. */
@@ -136,6 +158,8 @@ function cancelPromotion() {
   <div
     ref="boardEl"
     class="board"
+    :class="{ map: mapOn }"
+    @pointerleave="hovered = null"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
     @pointercancel="drag = null"
@@ -153,13 +177,24 @@ function cancelPromotion() {
         selected: selected === sq.name,
         target: targets.has(sq.name),
         occupied: sq.piece,
+        'hit-w': hitters.get(sq.name) === 'w',
+        'hit-b': hitters.get(sq.name) === 'b',
       }"
       :data-square="sq.name"
       :aria-label="label(sq)"
       :aria-pressed="selected === sq.name"
       @pointerdown="onPointerDown($event, sq.name)"
       @click="onClick($event, sq.name)"
+      @pointerenter="hovered = sq.name"
+      @focus="hovered = sq.name"
+      @blur="hovered = null"
     >
+      <span
+        v-if="sq.heat"
+        class="heat"
+        :class="sq.heat.tone"
+        :style="{ opacity: sq.heat.alpha }"
+      />
       <span v-if="sq.rankLabel" class="coord rank">{{ sq.rankLabel }}</span>
       <span v-if="sq.fileLabel" class="coord file">{{ sq.fileLabel }}</span>
       <ChessPiece
@@ -168,6 +203,15 @@ function cancelPromotion() {
         :type="sq.piece.type"
         :class="{ ghost: drag?.moved && drag.from === sq.name }"
       />
+      <!-- число белых всегда со стороны белых, чёрных — со стороны чёрных -->
+      <template v-if="sq.heat">
+        <span v-if="sq.heat.w" class="count white" :class="flipped ? 'top' : 'bottom'">
+          {{ sq.heat.w }}
+        </span>
+        <span v-if="sq.heat.b" class="count black" :class="flipped ? 'bottom' : 'top'">
+          {{ sq.heat.b }}
+        </span>
+      </template>
     </button>
 
     <div
@@ -250,12 +294,60 @@ function cancelPromotion() {
   font-size: 2.2cqw;
   font-weight: 700;
   color: #4a3424;
+  z-index: 3;
   pointer-events: none;
 }
 .rank { top: 2px; left: 3px; }
-.file { right: 3px; bottom: 1px; }
+.file { left: 3px; bottom: 1px; }
 
 .ghost { opacity: 0.3; }
+
+/* --- карта боя --- */
+/* серая доска, чтобы цвета карты не смешивались с коричневым деревом */
+.map .square { background: #e6e6e6; }
+.map .square.dark { background: #b9b9b9; }
+
+.heat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.heat.white { background: #1565e0; }
+.heat.black { background: #e0321c; }
+.heat.equal { background: #ffc400; }
+.square .piece { position: relative; z-index: 2; }
+
+/* при включённой карте ход, выбор, шах и нападающие показываются рамками */
+.map .square::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.map .square.last::before { box-shadow: inset 0 0 0 0.6cqw #7a8c00; }
+.map .square.selected::before { box-shadow: inset 0 0 0 1cqw #1e8c2f; }
+.map .square.check::before { box-shadow: inset 0 0 0 1cqw #ff00a0; }
+.map .square.hit-w::before { box-shadow: inset 0 0 0 0.5cqw #fff, inset 0 0 0 1.4cqw #0a3d91; }
+.map .square.hit-b::before { box-shadow: inset 0 0 0 0.5cqw #fff, inset 0 0 0 1.4cqw #8c1304; }
+.square.target::after { z-index: 3; }
+
+.count {
+  position: absolute;
+  right: 2px;
+  z-index: 3;
+  min-width: 2.9cqw;
+  padding: 0 0.4cqw;
+  border-radius: 0.7cqw;
+  font-size: 2.3cqw;
+  line-height: 2.9cqw;
+  font-weight: 700;
+  pointer-events: none;
+}
+.count.top { top: 2px; }
+.count.bottom { bottom: 2px; }
+.count.white { background: #fff; color: #111; box-shadow: 0 0 0 1px #555; }
+.count.black { background: #111; color: #fff; box-shadow: 0 0 0 1px #ddd; }
 
 .dragged {
   position: absolute;

@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { Chess } from 'chess.js'
+import { buildControlMap } from './controlMap'
 
 const STORAGE_KEY = 'vue-chess:pgn'
 
@@ -18,6 +19,7 @@ export function useChessGame() {
   function snapshot() {
     return {
       board: chess.board(),
+      control: buildControlMap(chess),
       turn: chess.turn(),
       history: chess.history({ verbose: true }),
       fen: chess.fen(),

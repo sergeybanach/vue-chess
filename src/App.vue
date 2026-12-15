@@ -6,6 +6,13 @@ import { useChessGame } from './composables/useChessGame'
 const game = useChessGame()
 const { state, status, undo, reset } = game
 const flipped = ref(false)
+const mapMode = ref('both')
+const MAP_MODES = [
+  { value: 'both', name: 'Обе стороны' },
+  { value: 'w', name: 'Белые' },
+  { value: 'b', name: 'Чёрные' },
+  { value: 'off', name: 'Выкл' },
+]
 
 const moveRows = computed(() => {
   const rows = []
@@ -19,7 +26,7 @@ const moveRows = computed(() => {
 
 <template>
   <main class="layout">
-    <ChessBoard :game="game" :flipped="flipped" />
+    <ChessBoard :game="game" :flipped="flipped" :map-mode="mapMode" />
 
     <aside class="panel">
       <h1>Шахматы</h1>
@@ -30,6 +37,33 @@ const moveRows = computed(() => {
         <button type="button" :disabled="!state.history.length" @click="undo">Отменить ход</button>
         <button type="button" @click="flipped = !flipped">Перевернуть</button>
       </div>
+
+      <fieldset class="map-settings">
+        <legend>Карта боя</legend>
+        <div class="actions">
+          <button
+            v-for="m in MAP_MODES"
+            :key="m.value"
+            type="button"
+            :aria-pressed="mapMode === m.value"
+            @click="mapMode = m.value"
+          >
+            {{ m.name }}
+          </button>
+        </div>
+
+        <ul v-if="mapMode !== 'off'" class="legend">
+          <template v-if="mapMode === 'both'">
+            <li><i class="swatch white" />белые бьют поле чаще</li>
+            <li><i class="swatch black" />чёрные бьют поле чаще</li>
+            <li><i class="swatch equal" />поровну</li>
+          </template>
+          <li v-else><i class="swatch" :class="mapMode === 'w' ? 'white' : 'black'" />поле под боем</li>
+          <li>Чем плотнее цвет, тем больше боёв.</li>
+          <li>Цифры: сколько фигур бьёт поле (белая плашка — белые, чёрная — чёрные).</li>
+          <li>Наведите на поле, чтобы увидеть, кто его бьёт.</li>
+        </ul>
+      </fieldset>
 
       <ol class="moves">
         <li v-for="row in moveRows" :key="row.n">
