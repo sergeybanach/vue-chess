@@ -2,15 +2,13 @@ import { computed, ref, shallowRef } from 'vue'
 import { Chess } from 'chess.js'
 import { buildControlMap } from './controlMap'
 
-const STORAGE_KEY = 'vue-chess:pgn'
-
 // Все правила (шах, мат, пат, рокировка, взятие на проходе, превращение)
 // проверяет chess.js. Здесь только реактивная обёртка над ним.
-export function useChessGame() {
+export function useChessGame({ storageKey, canMove = () => true, onMove } = {}) {
   const chess = new Chess()
 
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
+    const saved = storageKey && localStorage.getItem(storageKey)
     if (saved) chess.loadPgn(saved)
   } catch {
     chess.reset()
@@ -38,8 +36,9 @@ export function useChessGame() {
 
   function sync() {
     state.value = snapshot()
+    if (!storageKey) return
     try {
-      localStorage.setItem(STORAGE_KEY, chess.pgn())
+      localStorage.setItem(storageKey, chess.pgn())
     } catch {
       // хранилище недоступно: партия просто не переживёт перезагрузку
     }
@@ -50,7 +49,7 @@ export function useChessGame() {
   }
 
   function legalMoves(square) {
-    if (state.value.isGameOver) return []
+    if (state.value.isGameOver || !canMove()) return []
     return chess.moves({ square, verbose: true })
   }
 
@@ -67,7 +66,30 @@ export function useChessGame() {
     chess.move({ from, to, promotion: promoteTo })
     promotion.value = null
     sync()
+    onMove?.(from + to + (promoteTo ?? ''))
     return true
+  }
+
+  /** Ходы партии в виде 'e2e4', 'a7a8q'. */
+  function moves() {
+    return chess.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ''))
+  }
+
+  /** Расставить позицию по списку ходов. false, если среди них есть недопустимый. */
+  function load(list) {
+    promotion.value = null
+    chess.reset()
+    let ok = true
+    for (const move of list) {
+      try {
+        chess.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] })
+      } catch {
+        ok = false
+        break
+      }
+    }
+    sync()
+    return ok
   }
 
   function undo() {
@@ -95,5 +117,5 @@ export function useChessGame() {
     return s.isCheck ? `Шах! Ход ${side}.` : `Ход ${side}.`
   })
 
-  return { state, status, promotion, pieceAt, legalMoves, tryMove, undo, reset }
+  return { state, status, promotion, canMove, pieceAt, legalMoves, tryMove, moves, load, undo, reset }
 }

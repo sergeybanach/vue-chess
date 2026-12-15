@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "chess.js": "1.4.0",
     "cm-chessboard": "8.15.8",
     "vue": "3.5.47"

@@ -43,6 +43,22 @@ body {
 
 .actions button[aria-pressed='true'] { background: #3b7d4a; }
 
+.actions button.primary { background: #3b7d4a; }
+.online { display: flex; flex-direction: column; gap: 8px; }
+.invite, .undo, .create { display: flex; flex-direction: column; gap: 8px; }
+.create { margin: 0; padding: 10px; border: 1px solid #4b4845; border-radius: 6px; }
+.create legend { padding: 0 4px; font-weight: 600; }
+.invite input, .create select {
+  padding: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: #1c1b19;
+  color: #ddd;
+}
+.error { color: #ff8a75; }
+.hint { font-size: 0.85rem; color: #bbb; }
+.leave { color: #bbb; }
+
 .map-settings { margin: 0; padding: 0; border: 0; }
 .map-settings legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
 .legend {

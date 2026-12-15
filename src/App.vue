@@ -1,11 +1,22 @@
 <script setup>
 import { computed, ref } from 'vue'
 import ChessBoard from './components/ChessBoard.vue'
+import CreateGame from './components/CreateGame.vue'
+import OnlinePanel from './components/OnlinePanel.vue'
 import { useChessGame } from './composables/useChessGame'
+import { useOnlineGame } from './composables/useOnlineGame'
+import { supabase } from './lib/supabase'
 
-const game = useChessGame()
+// ?game=<id> — партия по сети, без него — игра за одним компьютером
+const gameId = new URLSearchParams(location.search).get('game')
+const online = gameId && supabase ? useOnlineGame(gameId) : null
+const game = online ? online.game : useChessGame({ storageKey: 'vue-chess:pgn' })
 const { state, status, undo, reset } = game
+
 const flipped = ref(false)
+// за чёрных доска повёрнута к игроку чёрными, кнопка переворачивает обратно
+const boardFlipped = computed(() => flipped.value !== (online?.info.value?.color === 'b'))
+const mapAllowed = computed(() => !online || online.info.value?.map_allowed === true)
 const mapMode = ref('both')
 const MAP_MODES = [
   { value: 'both', name: 'Обе стороны' },
@@ -26,19 +37,29 @@ const moveRows = computed(() => {
 
 <template>
   <main class="layout">
-    <ChessBoard :game="game" :flipped="flipped" :map-mode="mapMode" />
+    <ChessBoard :game="game" :flipped="boardFlipped" :map-mode="mapAllowed ? mapMode : 'off'" />
 
     <aside class="panel">
       <h1>Шахматы</h1>
       <p class="status" role="status">{{ status }}</p>
 
+      <p v-if="gameId && !supabase" class="error">
+        Игра по сети не настроена в этой сборке, см. README.
+      </p>
+      <OnlinePanel v-if="online" :online="online" />
+
       <div class="actions">
-        <button type="button" @click="reset">Новая партия</button>
-        <button type="button" :disabled="!state.history.length" @click="undo">Отменить ход</button>
+        <template v-if="!online">
+          <button type="button" @click="reset">Новая партия</button>
+          <button type="button" :disabled="!state.history.length" @click="undo">Отменить ход</button>
+        </template>
         <button type="button" @click="flipped = !flipped">Перевернуть</button>
       </div>
 
-      <fieldset class="map-settings">
+      <CreateGame v-if="!online && supabase" />
+      <a v-if="online" class="leave" href="?">Выйти из партии</a>
+
+      <fieldset v-if="mapAllowed" class="map-settings">
         <legend>Карта боя</legend>
         <div class="actions">
           <button
@@ -64,6 +85,7 @@ const moveRows = computed(() => {
           <li>Наведите на поле, чтобы увидеть, кто его бьёт.</li>
         </ul>
       </fieldset>
+      <p v-else-if="online?.info.value" class="hint">Карта боя в этой партии выключена.</p>
 
       <ol class="moves">
         <li v-for="row in moveRows" :key="row.n">

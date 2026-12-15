@@ -5,6 +5,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
+# настройки игры по сети попадают в сборку (берутся из .env через compose.yaml)
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_KEY
 RUN npm run build
 
 # --- раздача статики ---

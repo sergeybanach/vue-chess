@@ -1,6 +1,10 @@
 services:
   chess:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_KEY: ${VITE_SUPABASE_KEY:-}
     ports:
       - "127.0.0.1:8080:80"
     restart: unless-stopped

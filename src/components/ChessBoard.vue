@@ -90,7 +90,8 @@ function activate(square) {
     tryMove(selected.value, square)
     return false
   }
-  const own = pieceAt(square)?.color === state.value.turn && !state.value.isGameOver
+  const own =
+    pieceAt(square)?.color === state.value.turn && !state.value.isGameOver && props.game.canMove()
   selected.value = own ? square : null
   return own
 }
